@@ -1,18 +1,20 @@
 # Afterglow Studio
 
-Windows source snapshot • v0.2.0
+Windows • v0.2.0
 
 A desktop lyrics studio and real-time music visualizer. Afterglow brings the currently playing track, synchronized lyrics, album artwork and animated typography together in an immersive listening experience.
 
-This is the Windows-only, source-only continuation of the original **Afterglow** project by **RajaKarthik89** (`RajaKarthik89/afterglow`). The original MIT copyright and license are retained. This snapshot contains the Windows desktop port (Rust, Tauri, TypeScript and WebView2), not the original native macOS application. The macOS implementation remains outside the scope of this publication and has not been revalidated here.
+**Windows port and ongoing development: Suprajith Katta (`suprajithkatta`).** This is a Windows-first desktop application built with Rust, Tauri, TypeScript and WebView2, expanding the original Afterglow concept into a dedicated Windows listening studio. The original native macOS version is not included in this repository and has not been revalidated here.
 
 ## Platform status
 
-Windows 10 22H2 x64 and Windows 11 x64 are the intended targets for this source snapshot; older Windows builds and other CPU architectures have not been validated. It is under active development, and no signed or cleared public binaries are provided. macOS, Linux and other targets are not included or supported here. Actual animation performance depends on the display, system workload, artwork, WebView2, graphics driver and visual style. A high-refresh display is not a guarantee of a particular FPS.
+Windows 10 22H2 x64 and Windows 11 x64 are the intended targets for this source snapshot; older Windows builds and other CPU architectures have not been validated. It is under active development. The reviewed v0.2.0 Windows installer is available under GitHub Releases. macOS, Linux and other targets are not included or supported here. Actual animation performance depends on the display, system workload, artwork, WebView2, graphics driver and visual style. A high-refresh display is not a guarantee of a particular FPS.
 
-## Windows port contributions
+## Windows development
 
-The Windows continuation adds a Rust/Tauri/WebView2 application host, Windows media-session and credential integration, desktop overlay and fullscreen handling, the Listening Room/Cinema interface, artwork-aware appearance, and expanded animated typography. It also adds Windows-specific regression tests, renderer timing checks, packaging automation and privacy hardening. These contributions build on the original project rather than claiming its original macOS design or implementation.
+Suprajith Katta develops and maintains the Windows port, including its native Rust/Tauri application host, Windows media-session and credential integration, redesigned Listening Room and Cinema experiences, artwork-adaptive palettes, playback and navigation controls, distinct fullscreen paths with an auto-hiding HUD, input-safe overlay and floating windows, and expanded lyric motion and typography. The Windows work also adds native and browser regression suites, rendering/performance improvements, provider and local-input limits, privacy hardening, Windows packaging, and the signed updater.
+
+**Collaborator and original macOS developer:** RajaKarthik89 (`RajaKarthik89/afterglow`). The original MIT copyright and license are retained.
 
 ## What Afterglow does
 
@@ -27,7 +29,7 @@ The Windows continuation adds a Rust/Tauri/WebView2 application host, Windows me
 
 Visual direction takes inspiration from contemporary lyric presentation, including Verci. Afterglow's renderers and included app icon are independent procedural implementations; Afterglow is not affiliated with Verci, Apple, Spotify or the lyrics providers.
 
-## Windows: build from source
+## Windows: install or build
 
 The Windows build is a Tauri desktop application with embedded frontend assets; **Rust, Node.js and a local web development server are not required to run the packaged application**.
 
@@ -41,9 +43,19 @@ The Windows build is a Tauri desktop application with embedded frontend assets; 
 - **Storage:** an earlier Windows review executable measured approximately 17 MB. This is an observation, not a minimum free-space requirement; WebView2, installation files, local caches and user data require additional space.
 - For building: Node.js 22, Python 3.11 or newer (standard library only), Rust 1.101.0 (the reviewed toolchain) with the `x86_64-pc-windows-msvc` target, and the Microsoft C++ Build Tools / Windows SDK required by Tauri.
 
-### Source-only publication
+### Release installation and source-only CI
 
-This repository publishes Windows source code only, not downloadable binaries. The Windows port was previously verified using review builds. The Windows source-check workflow compiles and tests the application on a hosted runner, including native fullscreen/HUD and input-safety checks when an interactive display is available, and synthetic updater Preferences regressions. It does not build an installer or publish downloadable binaries, archives or diagnostic-report artifacts. Local packaging commands are included for development and reproducibility. There is no automatic binary release or download in the public workflow; any future packaged distribution is a separate decision.
+**[Download Afterglow Studio v0.2.0 installer (Windows x64)](https://github.com/suprajithkatta/afterglow-studio/releases/download/v0.2.0/Afterglow_0.2.0_x64-setup.exe)**
+
+- [Portable ZIP](https://github.com/suprajithkatta/afterglow-studio/releases/download/v0.2.0/Afterglow-0.2.0-windows-x64-portable.zip) — runs without installing; automatic updater is disabled.
+- [Release notes and all assets](https://github.com/suprajithkatta/afterglow-studio/releases/tag/v0.2.0)
+- [SHA-256 checksums](https://github.com/suprajithkatta/afterglow-studio/releases/download/v0.2.0/SHA256SUMS.txt), [MIT license](https://github.com/suprajithkatta/afterglow-studio/releases/download/v0.2.0/LICENSE.txt), [third-party notices](https://github.com/suprajithkatta/afterglow-studio/releases/download/v0.2.0/THIRD_PARTY_NOTICES.txt)
+
+Verify the downloaded installer or portable ZIP against the published SHA-256 checksum before running it.
+
+The installer is cryptographically signed for Afterglow's updater, **not Authenticode code-signed**. Windows may identify it as an unknown publisher or show a SmartScreen warning. Only install software obtained from the official release and verified against its published checksum.
+
+The public repository contains Windows source. Release assets are reviewed and published separately from source CI. The Windows source-check workflow compiles and tests the application on a hosted runner, including native fullscreen/HUD and input-safety checks when an interactive display is available, and synthetic updater Preferences regressions. It does not build an installer or publish downloadable binaries, archives or diagnostic-report artifacts. Local packaging commands are included for development and reproducibility. There is no automatic binary release or download in the public workflow; future packaged distributions require separate release review.
 
 If you build locally, the executable is unsigned and Windows may warn about it. Verify any accompanying SHA-256 checksums and only run software built from a source you trust.
 
@@ -79,15 +91,15 @@ cargo test -p afterglow-desktop --release --target x86_64-pc-windows-msvc
 
 The review executable is in `target/x86_64-pc-windows-msvc/release/`; the NSIS installer is under the corresponding `bundle/nsis/` directory. The generated local third-party notices are in `dist-release/`. Public CI does not stage or upload downloadable files.
 
-The notice generator inventories locked dependencies, NSIS and installer plugins, the Microsoft WebView2 SDK loader, and the tested Rust toolchain notices. The strict notice inventory was verified with no unresolved notice sources for the exact audited Windows review build and toolchain (Rust 1.101.0). This is a conservative text inventory, not a legal compliance guarantee or an authorization to distribute binaries. The included `Scripts/notices/` files are legal text assets, not compiled software. For any future binary distribution, rerun the generator with `--strict`, review the results and include the unchanged project MIT license and complete generated notices; dependency, installer-tool or toolchain changes require renewed checks and any matching legal-source updates. `--skip-installer-downloads` is for private review/source checks and deliberately marks notices incomplete. Public CI does not execute a binary release workflow.
+The notice generator inventories locked dependencies, NSIS and installer plugins, the Microsoft WebView2 SDK loader, and the tested Rust toolchain notices. The strict notice inventory was verified with no unresolved notice sources for the exact audited v0.2.0 Windows release build and toolchain (Rust 1.101.0). This is a conservative text inventory, not a legal compliance guarantee or an authorization to distribute binaries. The included `Scripts/notices/` files are legal text assets, not compiled software. For any future binary distribution, rerun the generator with `--strict`, review the results and include the unchanged project MIT license and complete generated notices; dependency, installer-tool or toolchain changes require renewed checks and any matching legal-source updates. `--skip-installer-downloads` is for private review/source checks and deliberately marks notices incomplete. Public CI does not execute a binary release workflow.
 
 For additional browser integration, renderer, layout and frame-work benchmarks, see [the frontend test guide](apps/desktop-ui/tests/README.md). Headless browser timings do not demonstrate physical 120/240 Hz display smoothness; native interactive input and display tests need a suitable Windows session.
 
-## How updates will work for signed installer releases
+## How signed updates work
 
 The default source checkout and public CI are keyless, so the built application cannot contact the update endpoint. The owner-controlled release process can intentionally compile a reviewed build with the tracked updater **public key** as its trust anchor. Only the public key is committed; the owner retains the encrypted private signing key and passphrase separately. CI does not sign or publish installers. Updater signatures authenticate update artifacts; they are not Windows Authenticode code signatures.
 
-The first eligible signed installer must be downloaded and installed manually after it is published. Future checks use the designated public GitHub Releases `latest.json` manifest and versioned Windows x64 NSIS installer. Downloads are bounded and the updater verifies the release artifact against the compiled trust anchor; native confirmation is required before installation. No automatic update is enabled by this source publication, and a real public release/update round trip is not claimed before the corresponding signed release exists and is verified.
+The initial v0.2.0 updater-signed installer must be downloaded and installed manually from the official release. Eligible installed copies use the designated [public update manifest](https://github.com/suprajithkatta/afterglow-studio/releases/latest/download/latest.json) to check for a newer version. Downloads are bounded and the updater verifies the release artifact against the compiled trust anchor; native confirmation is required before installation. The v0.2.0 release assets and updater signature were verified; a real public upgrade to a later version has not yet been tested.
 
 The public copy of the release-preparation helper explicitly disables private tagged CI candidate construction. It validates aligned versions and keyless public CI offline; its manifest command can verify an owner-signed installer and generate a local manifest, but never signs or uploads. Any future signed release is a separate reviewed action, including strict third-party notices and a fresh dependency/security check.
 
@@ -125,6 +137,6 @@ Browser renderer previews and native Windows tests are described in [the fronten
 
 ## License and attribution
 
-The original project is by RajaKarthik89 (`RajaKarthik89/afterglow`). Its original copyright notice and [MIT license](LICENSE) are retained unchanged. The Windows continuation and improvements are presented under the same MIT license. Third-party dependencies remain subject to their respective licenses. The project license does not grant rights to album artwork, recordings or lyric text supplied by a player, an online provider or a local file. Before publicly redistributing a packaged build, repeat the strict third-party notice audit for that exact build, include the unchanged project license and required third-party notices, and verify the applicable distribution requirements.
+The original project's copyright notice and [MIT license](LICENSE) are retained unchanged. The Windows port and its subsequent improvements by Suprajith Katta are provided under the same MIT license. Third-party dependencies remain subject to their respective licenses. The project license does not grant rights to album artwork, recordings or lyric text supplied by a player, an online provider or a local file. Before publicly redistributing a packaged build, repeat the strict third-party notice audit for that exact build, include the unchanged project license and required third-party notices, and verify the applicable distribution requirements.
 
 See [CHANGELOG.md](CHANGELOG.md) for historical upstream development context and [CONTRIBUTING.md](CONTRIBUTING.md) for Windows-only development instructions.
