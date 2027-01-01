@@ -1,0 +1,125 @@
+/* Afterglow Studio visual system. The named themes retain their identities;
+   the chrome uses quieter, high-contrast surfaces so the lyric stage owns color. */
+:root,
+[data-theme="Midnight"] {
+  color-scheme: dark;
+  --ag-canvas: #0c0d12;
+  --ag-sidebar: #101117;
+  --ag-inspector: #14151c;
+  --ag-gallery: #101117;
+  --ag-card: rgba(255,255,255,.045);
+  --ag-card-strong: rgba(255,255,255,.085);
+  --ag-pill-bg: rgba(255,255,255,.04);
+  --ag-divider: rgba(226,230,246,.10);
+  --ag-ink: #f2f2f6;
+  --ag-muted: #a1a4b0;
+  --ag-logo-bg: #242638;
+  --ag-logo-accent: #d0d4ff;
+  --ag-button-ink: #151725;
+  --ag-accent: #b8bfff;
+  --ag-preview-bg: #08090e;
+  --ag-backdrop: rgba(3,4,8,.76);
+  --ag-font-ui: "Segoe UI Variable Text", "Segoe UI", "Nirmala UI", system-ui, sans-serif;
+  --ag-font-display: "Segoe UI Variable Display", "Segoe UI", "Nirmala UI", system-ui, sans-serif;
+  --ag-font-mono: "Cascadia Mono", Consolas, ui-monospace, monospace;
+}
+
+[data-theme="Warm Paper"] {
+  color-scheme: light;
+  --ag-canvas: #f4f1eb;
+  --ag-sidebar: #ece8e0;
+  --ag-inspector: #faf7f1;
+  --ag-gallery: #efebe4;
+  --ag-card: rgba(255,255,255,.45);
+  --ag-card-strong: rgba(255,255,255,.8);
+  --ag-pill-bg: rgba(39,36,31,.045);
+  --ag-divider: rgba(38,32,25,.12);
+  --ag-ink: #242522;
+  --ag-muted: #696861;
+  --ag-logo-bg: #ded8ce;
+  --ag-logo-accent: #605344;
+  --ag-button-ink: #fffaf5;
+  --ag-accent: #73634f;
+  --ag-preview-bg: #161514;
+  --ag-backdrop: rgba(32,30,26,.40);
+}
+
+[data-theme="Slate Studio"] {
+  color-scheme: dark;
+  --ag-canvas: #10151d;
+  --ag-sidebar: #141a24;
+  --ag-inspector: #19212d;
+  --ag-gallery: #121923;
+  --ag-card: rgba(218,235,255,.045);
+  --ag-card-strong: rgba(218,235,255,.09);
+  --ag-pill-bg: rgba(218,235,255,.04);
+  --ag-divider: rgba(218,235,255,.11);
+  --ag-ink: #eff5fc;
+  --ag-muted: #a3b3c5;
+  --ag-logo-bg: #26384b;
+  --ag-logo-accent: #a5d6ff;
+  --ag-button-ink: #101b28;
+  --ag-accent: #9ec8f6;
+  --ag-preview-bg: #0a0e16;
+  --ag-backdrop: rgba(5,9,15,.74);
+}
+
+[data-theme="Nordic Mist"] {
+  color-scheme: light;
+  --ag-canvas: #eef1f5;
+  --ag-sidebar: #e5e9ef;
+  --ag-inspector: #f7f9fb;
+  --ag-gallery: #e9edf3;
+  --ag-card: rgba(255,255,255,.48);
+  --ag-card-strong: rgba(255,255,255,.82);
+  --ag-pill-bg: rgba(39,61,87,.045);
+  --ag-divider: rgba(39,61,87,.13);
+  --ag-ink: #243041;
+  --ag-muted: #637287;
+  --ag-logo-bg: #d5e1ee;
+  --ag-logo-accent: #3d648b;
+  --ag-button-ink: #f7fbff;
+  --ag-accent: #41688f;
+  --ag-preview-bg: #101a28;
+  --ag-backdrop: rgba(33,45,64,.40);
+}
+
+[data-theme="Sunset Ember"] {
+  color-scheme: dark;
+  --ag-canvas: #100f11;
+  --ag-sidebar: #151416;
+  --ag-inspector: #1a181a;
+  --ag-gallery: #141315;
+  --ag-card: rgba(255,235,226,.045);
+  --ag-card-strong: rgba(255,235,226,.085);
+  --ag-pill-bg: rgba(255,235,226,.04);
+  --ag-divider: rgba(255,235,226,.11);
+  --ag-ink: #f4eeeb;
+  --ag-muted: #b0a6a5;
+  --ag-logo-bg: #33282a;
+  --ag-logo-accent: #ffcebd;
+  --ag-button-ink: #281c1b;
+  --ag-accent: #e9b39b;
+  --ag-preview-bg: #090809;
+  --ag-backdrop: rgba(7,5,6,.74);
+}
+
+[data-theme="Match Artwork"] {
+  color-scheme: dark;
+  --ag-canvas: #101113;
+  --ag-sidebar: #151619;
+  --ag-inspector: #1a1b1f;
+  --ag-gallery: #141518;
+  --ag-card: rgba(255,255,255,.045);
+  --ag-card-strong: rgba(255,255,255,.088);
+  --ag-pill-bg: rgba(255,255,255,.045);
+  --ag-divider: rgba(255,255,255,.105);
+  --ag-ink: #f3f4f6;
+  --ag-muted: #a5a8ae;
+  --ag-logo-bg: #2b2d32;
+  --ag-logo-accent: #e3e5e9;
+  --ag-button-ink: #15161b;
+  --ag-accent: #d8dce5;
+  --ag-preview-bg: #090a0c;
+  --ag-backdrop: rgba(5,5,7,.74);
+}

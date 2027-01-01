@@ -1,0 +1,7 @@
+[workspace]
+resolver = "2"
+members = [
+    "crates/afterglow-core",
+    "crates/afterglow-platform-win",
+    "crates/afterglow-desktop",
+]

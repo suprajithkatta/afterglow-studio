@@ -1,0 +1,41 @@
+<!doctype html>
+<html>
+<head><meta charset="utf-8"><title>Afterglow Cinema worker QA</title></head>
+<body><div id="app"></div>
+<script type="module">
+  import "../src/styles/tokens.css";
+  import "../src/styles/studio.css";
+  import "../src/styles/windows.css";
+  import "./browser-controls.ts";
+  import { NEUTRAL_AUDIO_FRAME } from "../src/shaders/webgl2Engine.ts";
+
+  // A direct protocol check for each mode, separate from the real Cinema controls.
+  window.testCinemaWorkerModes = async () => {
+    const canvas = new OffscreenCanvas(320,180);
+    const worker = new Worker(new URL("../src/shaders/cinemaShader.worker.ts", import.meta.url), {type:"module"});
+    const receive = (message, transfer = []) => new Promise((resolve,reject) => {
+      const timer = setTimeout(() => reject(new Error("shader worker reply timed out")), 12000);
+      worker.onmessage = event => {clearTimeout(timer);resolve(event.data);};
+      worker.onerror = error => {clearTimeout(timer);reject(new Error(error.message));};
+      worker.postMessage(message, transfer);
+    });
+    try {
+      const ready = await receive({type:"init",canvas,adaptiveDpr:false},[canvas]);
+      if (ready.type !== "ready" || ready.compiledModes !== 10 || ready.totalModes !== 10) {
+        throw new Error(JSON.stringify(ready));
+      }
+      const uniforms = {
+        accent:[0.65,0.95,0.45],secondary:[0.45,0.5,0.6],background:[0.03,0.05,0.06],
+        intensity:1,complexity:1,lineProgress:0.5
+      };
+      const modes=[];
+      for(let modeId=0;modeId<10;modeId++){
+        const result=await receive({type:"frame",sequence:modeId+1,modeId,clock:2.5+modeId*.2,width:320,height:180,audio:NEUTRAL_AUDIO_FRAME,uniforms});
+        if(result.type!=="frame"||!result.drawn||result.sequence!==modeId+1||result.modeId!==modeId)throw new Error(JSON.stringify(result));
+        modes.push(modeId);
+      }
+      return modes;
+    } finally { worker.terminate(); }
+  };
+</script></body>
+</html>

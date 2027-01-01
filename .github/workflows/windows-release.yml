@@ -1,0 +1,206 @@
+name: Windows source checks
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - '.gitattributes'
+      - 'Cargo.toml'
+      - 'Cargo.lock'
+      - 'crates/**'
+      - 'apps/desktop-ui/**'
+      - 'Scripts/generate-third-party-notices.py'
+      - 'Scripts/notices/**'
+      - 'Scripts/keys/**'
+      - 'Scripts/prepare-updater-release.py'
+      - 'Scripts/test-prepare-updater-release.py'
+      - '.github/workflows/windows-release.yml'
+  pull_request:
+    branches: [main]
+    paths:
+      - '.gitattributes'
+      - 'Cargo.toml'
+      - 'Cargo.lock'
+      - 'crates/**'
+      - 'apps/desktop-ui/**'
+      - 'Scripts/generate-third-party-notices.py'
+      - 'Scripts/notices/**'
+      - 'Scripts/keys/**'
+      - 'Scripts/prepare-updater-release.py'
+      - 'Scripts/test-prepare-updater-release.py'
+      - '.github/workflows/windows-release.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: windows-source-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  CARGO_TERM_COLOR: always
+  TARGET_TRIPLE: x86_64-pc-windows-msvc
+  AFTERGLOW_UPDATE_PUBLIC_KEY: ''
+  AFTERGLOW_UPDATER_CANDIDATE: 'No'
+
+jobs:
+  source-checks:
+    name: Windows frontend, Rust and native checks
+    runs-on: windows-latest
+    timeout-minutes: 45
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+
+      - name: Setup Node.js
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: "22"
+
+      - name: Setup Python
+        uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
+        with:
+          python-version: "3.12"
+
+      - name: Setup pinned Rust MSVC toolchain
+        uses: dtolnay/rust-toolchain@e3de266d830a87de7ef0d2a8fd0427848d6e58f1 # stable action
+        with:
+          toolchain: '1.101.0'
+          targets: x86_64-pc-windows-msvc
+          components: rustfmt
+
+      - name: Verify version alignment and keyless updater policy (offline)
+        env:
+          RELEASE_REPOSITORY_PRIVATE: 'false'
+        run: |
+          python Scripts/prepare-updater-release.py ci-prepare
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          python Scripts/test-prepare-updater-release.py
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $prepared = Get-Content -LiteralPath $env:GITHUB_ENV
+          if ($prepared -notcontains 'AFTERGLOW_UPDATE_PUBLIC_KEY=' -or $prepared -notcontains 'AFTERGLOW_UPDATER_CANDIDATE=No') {
+            throw "Source-only CI must stay keyless"
+          }
+
+      - name: Assert effective keyless compile environment
+        run: |
+          if (-not [string]::IsNullOrEmpty($env:AFTERGLOW_UPDATE_PUBLIC_KEY) -or $env:AFTERGLOW_UPDATER_CANDIDATE -ne 'No') {
+            throw "Updater-enabled builds are forbidden in public source CI"
+          }
+
+      - name: Install frontend dependencies
+        working-directory: apps/desktop-ui
+        run: npm ci
+
+      - name: Type-check and build frontend
+        working-directory: apps/desktop-ui
+        run: npm run build
+
+      - name: Run frontend parity regressions
+        working-directory: apps/desktop-ui
+        run: npm run test:parity
+
+      - name: Test updater Preferences with synthetic IPC
+        working-directory: apps/desktop-ui
+        run: |
+          $toolDir = Join-Path $env:RUNNER_TEMP "afterglow-browser-tools"
+          npm install --prefix $toolDir --no-save --package-lock=false --ignore-scripts --no-audit --no-fund playwright-core@1.66.1
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $browserPaths = @("${env:ProgramFiles(x86)}\Microsoft\Edge\Application\msedge.exe", "$env:ProgramFiles\Microsoft\Edge\Application\msedge.exe", "$env:ProgramFiles\Google\Chrome\Application\chrome.exe")
+          $browser = $browserPaths | Where-Object { Test-Path -LiteralPath $_ } | Select-Object -First 1
+          if (-not $browser) { throw "No supported local Chromium browser on hosted runner" }
+          $env:PLAYWRIGHT_MODULE_PATH = Join-Path $toolDir "node_modules\playwright-core"
+          $env:CHROMIUM_EXECUTABLE_PATH = $browser
+          npx --no-install esbuild tests/player-artwork-entry-fixture.ts --bundle --platform=browser --format=iife --loader:.css=empty --outfile=node_modules/.cache/afterglow-entry-fixture.js
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          node tests/updater-preferences-run.cjs
+
+      - name: Check Rust formatting
+        run: cargo fmt --check
+
+      - name: Run afterglow-core tests
+        run: cargo test --locked -p afterglow-core --target $env:TARGET_TRIPLE
+
+      - name: Run afterglow-platform-win tests
+        run: cargo test --locked -p afterglow-platform-win --target $env:TARGET_TRIPLE
+
+      # Required resource for Tauri's compile. This is deliberately incomplete
+      # and is not a public binary-distribution license clearance.
+      - name: Generate review-only resource notices
+        run: |
+          cargo fetch --locked --target $env:TARGET_TRIPLE
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          python Scripts/generate-third-party-notices.py --target $env:TARGET_TRIPLE --output dist-release/THIRD_PARTY_NOTICES.txt --skip-installer-downloads
+
+      # Compile on the ephemeral runner for tests. No installer, archive,
+      # release, artifact upload, build cache or downloadable binary.
+      - name: Build desktop executable for CI checks
+        run: cargo build --locked -p afterglow-desktop --release --target $env:TARGET_TRIPLE
+
+      - name: Run desktop control and lyrics regressions
+        run: cargo test --locked -p afterglow-desktop --release --target $env:TARGET_TRIPLE
+
+      - name: Exercise native fullscreen window (interactive runner only)
+        if: success()
+        run: |
+          $reportDir = Join-Path $env:RUNNER_TEMP ("afterglow-report-fullscreen-" + [guid]::NewGuid().ToString("N"))
+          New-Item -ItemType Directory -Path $reportDir | Out-Null
+          Add-Type -AssemblyName System.Windows.Forms
+          $screenCount = @([System.Windows.Forms.Screen]::AllScreens).Count
+          if (-not [Environment]::UserInteractive -or $screenCount -eq 0) {
+            '{"status":"not_run","reason":"No interactive Windows display on hosted runner"}' | Set-Content (Join-Path $reportDir "environment.json")
+            "Native fullscreen QA: not run (no interactive display)." | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append
+            return
+          }
+          $profile = Join-Path $env:RUNNER_TEMP ("afterglow-qa-" + [guid]::NewGuid().ToString("N"))
+          $env:LOCALAPPDATA = Join-Path $profile "Local"
+          $env:APPDATA = Join-Path $profile "Roaming"
+          $env:WEBVIEW2_USER_DATA_FOLDER = Join-Path $profile "WebView"
+          New-Item -ItemType Directory -Path $env:LOCALAPPDATA,$env:APPDATA,$env:WEBVIEW2_USER_DATA_FOLDER | Out-Null
+          $exe = (Resolve-Path "target\$env:TARGET_TRIPLE\release\afterglow-desktop.exe").Path
+          $proc = Start-Process -FilePath $exe -ArgumentList @("--fullscreen-verify", ('"{0}"' -f $reportDir)) -WorkingDirectory $profile -PassThru
+          if (-not $proc.WaitForExit(330000)) {
+            Stop-Process -Id $proc.Id -ErrorAction SilentlyContinue
+            throw "Native fullscreen QA timed out"
+          }
+          $report = Join-Path $reportDir "fullscreen_verify.json"
+          if (-not (Test-Path -LiteralPath $report)) { throw "Fullscreen QA produced no report (exit $($proc.ExitCode))" }
+          $result = Get-Content -LiteralPath $report -Raw | ConvertFrom-Json
+          if ($proc.ExitCode -ne 0 -or -not $result.passed -or @($result.cycles).Count -ne 2 -or @($result.listeningCycles).Count -ne 2 -or -not $result.cinemaSelected -or @($result.listeningCycles | Where-Object { -not $_.passed -or -not $_.listeningViewPreserved -or -not $_.noSeparateCinemaWindow -or -not $_.windowedGeometryRestored -or -not $_.listeningViewAndStageRestored -or -not $_.listeningHudVerified }).Count -ne 0 -or -not $result.listeningCycles[1].immersiveHudVerified -or @($result.cycles | Where-Object { -not $_.immersiveViewRestored }).Count -ne 0) {
+            throw "Native fullscreen verification failed"
+          }
+          "Native fullscreen QA: PASSED (Listening Room same-window and Cinema separate-window geometry, both exit routes, preserved presentation and stage, idle HUD hit-testing and pointer/keyboard reveal)." | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append
+
+      - name: Exercise native overlay and floating input safety (interactive runner only)
+        if: success()
+        run: |
+          $reportDir = Join-Path $env:RUNNER_TEMP ("afterglow-report-input-" + [guid]::NewGuid().ToString("N"))
+          New-Item -ItemType Directory -Path $reportDir | Out-Null
+          Add-Type -AssemblyName System.Windows.Forms
+          if (-not [Environment]::UserInteractive -or @([System.Windows.Forms.Screen]::AllScreens).Count -eq 0) {
+            '{"status":"not_run","reason":"No interactive Windows display on hosted runner"}' | Set-Content (Join-Path $reportDir "environment.json")
+            return
+          }
+          $profile = Join-Path $env:RUNNER_TEMP ("afterglow-input-qa-" + [guid]::NewGuid().ToString("N"))
+          $env:LOCALAPPDATA = Join-Path $profile "Local"
+          $env:APPDATA = Join-Path $profile "Roaming"
+          $env:WEBVIEW2_USER_DATA_FOLDER = Join-Path $profile "WebView"
+          New-Item -ItemType Directory -Path $env:LOCALAPPDATA,$env:APPDATA,$env:WEBVIEW2_USER_DATA_FOLDER | Out-Null
+          $exe = (Resolve-Path "target\$env:TARGET_TRIPLE\release\afterglow-desktop.exe").Path
+          $env:AFTERGLOW_HOSTED_POINTER_QA = '1'
+          $proc = Start-Process -FilePath $exe -ArgumentList @("--input-verify", ('"{0}"' -f $reportDir)) -WorkingDirectory $profile -PassThru
+          if (-not $proc.WaitForExit(330000)) {
+            Stop-Process -Id $proc.Id -ErrorAction SilentlyContinue
+            throw "Native input safety QA timed out"
+          }
+          $report = Join-Path $reportDir "input_verify.json"
+          if (-not (Test-Path -LiteralPath $report)) { throw "Input safety QA produced no report (exit $($proc.ExitCode))" }
+          $result = Get-Content -LiteralPath $report -Raw | ConvertFrom-Json
+          if ($proc.ExitCode -ne 0 -or -not $result.passed -or -not $result.shaderQaIoDenied -or -not $result.updaterPreferencesQaDisabled -or -not $result.updaterQaDenied -or $result.preferencesSelfCloseCycles -ne 2 -or -not $result.trayMenuStress.passed -or $result.trayMenuStress.cycles -ne 12 -or $result.trayMenuStress.requests -lt 12 -or $result.trayMenuStress.nativeMenuReplacements -gt 2) { throw "Native input/style lifecycle safety verification failed" }
+          "Native input safety QA: PASSED (overlay/floating input, Preferences close, 12 repeated Lyrics/style changes, tray handle churn, shader QA I/O denied, updater Preferences and updater I/O denied in QA)." | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append

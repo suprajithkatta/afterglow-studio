@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 24 24">
+  <title>Afterglow Eclipse</title>
+  <desc>Original Afterglow identity: a warm sunset arc over a rising lyric line on a graphite tile.</desc>
+  <defs>
+    <linearGradient id="graphite" x1="0" y1="0" x2="0" y2="24" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#1d1b21"/>
+      <stop offset="1" stop-color="#2a1f24"/>
+    </linearGradient>
+    <radialGradient id="afterglow" cx="0" cy="0" r="1" gradientUnits="userSpaceOnUse"
+        gradientTransform="translate(16.32 22.08) scale(27.57 18.59)">
+      <stop stop-color="#633428" stop-opacity=".27"/>
+      <stop offset=".5" stop-color="#633428" stop-opacity=".10"/>
+      <stop offset="1" stop-color="#633428" stop-opacity=".005"/>
+    </radialGradient>
+    <linearGradient id="peach" x1="0" y1="4" x2="0" y2="19" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#ffefdb"/>
+      <stop offset="1" stop-color="#f29d76"/>
+    </linearGradient>
+  </defs>
+  <rect x=".8" y=".8" width="22.4" height="22.4" rx="5.2" fill="#6f4f4c"/>
+  <rect x=".98" y=".98" width="22.04" height="22.04" rx="5.04" fill="url(#graphite)"/>
+  <rect x=".98" y=".98" width="22.04" height="22.04" rx="5.04" fill="url(#afterglow)"/>
+  <g fill="none" stroke="url(#peach)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M5 12C5 8.134 8.134 5 12 5C15.866 5 19 8.134 19 12"/>
+    <path d="M3.5 17.4C7.2 17.4 9.6 19.1 13.2 16.5C15.7 14.7 18.5 14.8 20.5 14.8"/>
+  </g>
+</svg>

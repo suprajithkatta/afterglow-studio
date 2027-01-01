@@ -1,0 +1,32 @@
+[package]
+name = "afterglow-desktop"
+version = "0.2.0"
+edition = "2021"
+license = "MIT"
+
+[build-dependencies]
+tauri-build = { version = "=2.8.1", features = [] }
+
+[dependencies]
+afterglow-core = { path = "../afterglow-core" }
+afterglow-platform-win = { path = "../afterglow-platform-win" }
+serde = { version = "=1.0.230", features = ["derive"] }
+serde_json = "=1.0.157"
+tauri = { version = "=2.13.1", default-features = false, features = ["wry", "common-controls-v6", "custom-protocol", "tray-icon"] }
+tokio = { version = "=1.55.1", features = ["rt-multi-thread", "sync", "time", "macros"] }
+
+# Official signed updater. Rust owns the update policy; no updater WebView
+# permissions or JavaScript updater package. The direct NSIS .exe is signed,
+# so legacy updater ZIP support and system proxy features are not needed.
+tauri-plugin-updater = { version = "=2.14.1", default-features = false, features = ["rustls-tls"] }
+reqwest = { version = "=0.13.5", default-features = false, features = ["rustls-no-provider", "stream", "json"] }
+rustls = { version = "=0.23.49", default-features = false, features = ["ring", "std"] }
+semver = "=1.0.28"
+base64 = "=0.22.1"
+minisign-verify = "=0.3.2"
+
+[target.'cfg(windows)'.dependencies]
+windows-sys = { version = "=0.61.2", features = ["Win32_Foundation", "Win32_System_Registry", "Win32_UI_WindowsAndMessaging"] }
+
+[dev-dependencies]
+tauri = { version = "=2.13.1", default-features = false, features = ["test"] }
